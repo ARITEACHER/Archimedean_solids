@@ -56,7 +56,7 @@ header>button{padding:0 .7em;text-decoration:underline;text-decoration-thickness
 #ctl button{margin:4px;padding:.55em 1em;border:2px solid currentColor;border-radius:.5em;font-weight:700}
 #ctl #go{background:var(--fg);color:var(--on);border-color:var(--fg);padding:.55em 2em}
 .pul #ctl #go{color:#fff}
-@media(max-width:560px){#ctl #go{order:-1;flex:1 0 100%}#ctl button{padding:.5em .55em}}
+@media(max-width:560px){#ctl #go{order:-1;flex:1 0 100%}#ctl button{padding:.5em .55em}#ctl #prev,#ctl #next{order:1;flex:1 0 40%}}
 </style>
 <main id="stage" class="mun">
   <div id="used"></div>
@@ -72,6 +72,7 @@ header>button{padding:0 .7em;text-decoration:underline;text-decoration-thickness
   </div>
   <div id="ctl">
     <button id="prev" type="button">이전 단계</button>
+    <button id="minus10" type="button">−10분</button>
     <button id="minus" type="button">−1분</button>
     <button id="go" type="button">시작</button>
     <button id="plus" type="button">+1분</button>
@@ -183,7 +184,7 @@ function draw(){
   $('used').style.transform='scaleY('+(fin?0:Math.min(1,Math.max(0,1-t/S.dur)))+')';
   $('go').textContent=fin?'처음부터 시작':zero?'다시 시작':S.run?'일시정지':S.left<S.dur?'계속':'시작';
   $('prev').hidden=$('next').hidden=$('auto').hidden=one;
-  $('prev').disabled=S.i===0;$('next').disabled=$('plus').disabled=$('plus10').disabled=fin;$('minus').disabled=fin||t<=M;
+  $('prev').disabled=S.i===0;$('next').disabled=$('plus').disabled=$('plus10').disabled=fin;$('minus').disabled=fin||t<=M;$('minus10').disabled=fin||t<=10*M;
   $('snd').textContent='알림음 '+(A.snd?'켜짐':'꺼짐');$('auto').textContent='자동 넘김 '+(A.auto?'켜짐':'꺼짐');
   [...$('steps').children].forEach((b,k)=>{
     const s=P[k][2]+(!one&&k<S.i?' past':k===S.i?' now':'');
@@ -214,7 +215,7 @@ function move(d){
   wakeAudio();keep(k<P.length?P[k][0]+' 단계로 옮겼습니다.':'수업을 마쳤습니다.');put(k,S.run);done();
 }
 function add(d){
-  if(S.i>=P.length||(d<0&&left()<=M))return;
+  if(S.i>=P.length||(d<0&&left()<=-d*M))return;
   if(S.run){if(d>0&&left()<0)S.end=Date.now();S.end+=d*M}else S.left=Math.max(0,S.left)+d*M;
   S.dur=Math.max(M,S.dur+d*M,left());S.rang=false;done();
 }
@@ -225,7 +226,7 @@ function full(){
 
 $('tcls').onclick=()=>show('cls');$('tone').onclick=()=>show('one');
 $('go').onclick=go;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('plus').onclick=()=>add(1);$('plus10').onclick=()=>add(10);$('minus').onclick=()=>add(-1);
+$('plus').onclick=()=>add(1);$('plus10').onclick=()=>add(10);$('minus').onclick=()=>add(-1);$('minus10').onclick=()=>add(-10);
 $('reset').onclick=()=>{keep('처음 상태로 돌렸습니다.');put(A.mode==='cls'?0:S.i,false);done()};
 $('undo').onclick=()=>{if(back){A[A.mode]=JSON.parse(back);use(A.mode)}forget();done()};
 $('snd').onclick=()=>{A.snd=!A.snd;wakeAudio();if(A.snd)chime();done()};
