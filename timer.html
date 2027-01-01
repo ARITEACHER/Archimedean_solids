@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>특강 타이머</title>
+<meta name="claude:search" content="1시간 55분 특강 수업용 단계별 카운트다운 타이머. 문풀, 풀이, 오답을 1차와 2차로 나눈 여섯 단계를 차례로 재고, 단계를 누르면 그 단계부터 시작한다. 단계마다 바탕이 파랑, 노랑, 초록으로 바뀌고 지난 시간만큼 위에서부터 빨간색이 내려온다. 3분, 5분, 7분, 10분, 15분, 20분을 따로 재는 분 타이머도 있다. 수업 타이머, 교실 타이머, class countdown timer.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;color-scheme:light;background:#fff;color:#14161f;font:500 clamp(15px,2.1vmin,30px)/1.4 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:hidden;word-break:keep-all}
+.mun{--bg:#1746d1;--used:#e0261c;--fg:#fff;--on:#1746d1}
+.pul{--bg:#ffc91f;--used:#e0261c;--fg:#14161f;--on:#ffc91f}
+.oda{--bg:#0b4f38;--used:#e0261c;--fg:#fff;--on:#0b4f38}
+.fin{--bg:#14161f;--used:#14161f;--fg:#fff;--on:#14161f}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;flex:1 0 auto;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);overflow:hidden;transition:background-color .4s}
+#used{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--used);transform-origin:0 0;transform:scaleY(0)}
+#stage>*:not(#used){position:relative}
+header{display:flex;flex-wrap:wrap;align-items:center;padding:.5em max(2.5vw,16px)}
+#tabs{display:flex;margin-right:auto}
+#tabs button{font-weight:700;padding:0 .9em;border-radius:.5em}
+#tabs [aria-pressed=true]{background:var(--fg);color:var(--on)}
+.pul #tabs [aria-pressed=true]{color:#fff}
+header>button{padding:0 .7em;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em}
+#mid{pointer-events:none;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 16px;text-align:center}
+#name{font-size:min(9vw,8.5vh);font-weight:700;line-height:1.1;margin:0}
+#time{display:flex;justify-content:center;font-size:min(33vw,40vh);font-weight:700;line-height:1;margin:.02em 0 .06em}
+#time span{display:flex;align-items:baseline}
+#time i{display:none;font-style:normal;font-size:.333em;line-height:1;margin-left:.12em}
+#time b{width:.62em;text-align:center}
+#time b.c{width:.3em}
+#time.msg{font-size:min(18vw,26vh);padding:.25em 0}
+@media(orientation:portrait){ /* 세로 화면: 분 위, 초 아래 */
+#name{font-size:min(9vw,5vh)}
+#time:not(.msg){flex-direction:column;align-items:center;font-size:min(56vw,35vh);line-height:.8;margin:.03em 0 .05em}
+#time .c{display:none}
+#time i{display:block}
+}
+@media(orientation:portrait) and (min-width:561px){#time:not(.msg){font-size:min(56vw,calc((100vh - 29em)/1.68))}}
+#ctl{display:flex;flex-wrap:wrap;justify-content:center;padding:1em 12px 1.3em}
+#ctl button{margin:4px;padding:.55em 1em;border:2px solid currentColor;border-radius:.5em;font-weight:700}
+#ctl #go{background:var(--fg);color:var(--on);border-color:var(--fg);padding:.55em 2em}
+.pul #ctl #go{color:#fff}
+@media(max-width:560px){#ctl #go{order:-1;flex:1 0 100%}#ctl button{padding:.5em .75em}}
+</style>
+<main id="stage" class="mun">
+  <div id="used"></div>
+  <header>
+    <div id="tabs"><button id="tcls" type="button">특강</button><button id="tone" type="button">분 타이머</button></div>
+    <button id="snd" type="button">알림음 켜짐</button>
+    <button id="auto" type="button">자동 넘김 켜짐</button>
+    <button id="full" type="button">전체 화면</button>
+  </header>
+  <div id="mid">
+    <h2 id="name">문풀 1차</h2>
+    <div id="time" role="timer">35:00</div>
+  </div>
+  <div id="ctl">
+    <button id="prev" type="button">이전 단계</button>
+    <button id="minus" type="button">−1분</button>
+    <button id="go" type="button">시작</button>
+    <button id="plus" type="button">+1분</button>
+    <button id="next" type="button">다음 단계</button>
+  </div>
+</main>
+
+<style>
+#plan{flex:none;padding:.8em max(2.5vw,16px) 1em}
+#line{display:flex;align-items:center;min-height:44px;margin-bottom:.4em}
+#line p{margin:0 auto 0 0}
+#line button{flex:none;font-weight:700;padding:0 .2em 0 1em;text-decoration:underline;text-underline-offset:.25em}
+#steps{display:grid;grid-template-columns:35fr 10fr 10fr 30fr 10fr 20fr;grid-gap:5px}
+#steps button{position:relative;overflow:hidden;min-height:4.6em;padding:.5em .35em;border-radius:.4em;background:var(--bg);color:var(--fg);font-weight:700;line-height:1.3;text-align:center}
+#steps button:focus-visible{outline-color:#14161f}
+#steps span{display:block;font-weight:500}
+#steps .past{background:#fff;color:#4a4e5c;box-shadow:inset 0 0 0 2px #c9ccd6}
+#steps .now{z-index:1;box-shadow:0 0 0 3px #fff,0 0 0 7px #14161f}
+#steps.one{grid-template-columns:repeat(6,1fr)}
+#steps.one button{font-size:1.3em;min-height:3.5em}
+@media(max-width:620px),(orientation:portrait){
+#steps{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-gap:9px}
+#steps button{min-height:3.2em}
+#steps span{display:inline;margin-left:.5em}
+#steps.one{grid-template-columns:repeat(3,1fr);grid-template-rows:auto;grid-auto-flow:row}
+}
+</style>
+<section id="plan">
+  <div id="line"><p id="msg" aria-live="polite">단계를 누르면 그 단계부터 바로 시작합니다.</p><button id="undo" type="button" hidden>되돌리기</button><button id="reset" type="button">전체 초기화</button></div>
+  <div id="steps"></div>
+</section>
+
+<script>
+{
+const M=60000,KEY='teukgang-timer';
+// 이름, 분, 색
+const SET={
+  cls:[['문풀 1차',35,'mun'],['풀이 1차',10,'pul'],['오답 1차',10,'oda'],['문풀 2차',30,'mun'],['풀이 2차',10,'pul'],['오답 2차',20,'oda']],
+  one:[3,5,7,10,15,20].map(m=>[m+'분 타이머',m,'mun'])
+};
+const HINT={cls:'단계를 누르면 그 단계부터 바로 시작합니다.',one:'시간을 누르면 바로 시작합니다.'};
+const $=i=>document.getElementById(i);
+// i: 몇 번째인지(특강에서 6이면 수업 끝), run: 진행 중, end: 끝날 시각, left: 멈췄을 때 남은 시간, dur: 전체 시간
+const first=m=>({i:0,run:false,end:0,left:SET[m][0][1]*M,dur:SET[m][0][1]*M});
+const A={mode:'cls',auto:true,snd:true,at:0,cls:first('cls'),one:first('one')};
+let S=A.cls,P=SET.cls,back=null,backT=0,ac=null,lock=null,shown='';
+const use=m=>{S=A[m];P=SET[m]};
+
+const left=()=>S.run?S.end-Date.now():S.left;
+const save=()=>{A.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
+const p2=n=>String(n).padStart(2,'0');
+const ms=t=>{const s=Math.ceil(t/1000);return p2(Math.floor(s/60))+':'+p2(s%60)};
+
+function wakeAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
+function chime(last){
+  if(!A.snd||!ac)return;
+  const t0=ac.currentTime+.05;
+  (last?[784,659,523,784,659,523]:[659,784,1047]).forEach((f,k)=>{
+    const o=ac.createOscillator(),g=ac.createGain(),t=t0+k*.38;
+    o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.15);
+  });
+}
+async function wake(){
+  const on=A.cls.run||A.one.run;
+  try{
+    if(on&&!lock&&navigator.wakeLock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}
+    else if(!on&&lock){lock.release();lock=null}
+  }catch(e){}
+}
+
+function put(i,run,from){
+  S.i=i;S.run=run&&i<P.length;S.dur=S.left=i<P.length?P[i][1]*M:0;
+  S.end=(from||Date.now())+S.left;S.rang=false;
+}
+function keep(text){ // 실수로 눌렀을 때 직전 상태로 돌아갈 수 있게 보관
+  back=JSON.stringify(S);clearTimeout(backT);
+  $('msg').textContent=text;$('undo').hidden=false;
+  backT=setTimeout(forget,12000);
+}
+function forget(){clearTimeout(backT);back=null;$('undo').hidden=true;$('msg').textContent=HINT[A.mode]}
+
+function tick(){ // 보이지 않는 쪽 타이머도 함께 잰다
+  use('one');
+  if(S.run&&left()<=0){S.run=false;S.left=0;chime(true);save();wake()}
+  use('cls');
+  if(S.run&&left()<=0){
+    if(A.auto){
+      while(S.run&&left()<=0)put(S.i+1,true,S.end);
+      chime(S.i>=P.length);save();wake();
+    }else if(!S.rang){S.rang=true;chime(S.i===P.length-1);save()}
+  }
+  use(A.mode);draw();
+}
+function draw(){
+  const one=A.mode==='one',fin=S.i>=P.length,c=fin?null:P[S.i],t=left(),over=t<0,zero=one&&!S.run&&t<=0;
+  const cls=fin?'fin':c[2];if($('stage').className!==cls)$('stage').className=cls;
+  $('name').textContent=fin?'수고하셨습니다':zero?'시간 끝':over?c[0]+' 시간 초과':c[0];
+  const txt=fin?'수업 끝':over?'+'+ms(Math.floor(-t/1000)*1000):ms(t);
+  if(txt!==shown){
+    shown=txt;$('time').className=fin?'msg':'';
+    if(fin)$('time').textContent=txt;
+    else $('time').innerHTML=txt.replace('+','').split(':').map((x,k)=>'<span>'+[...x].map(y=>'<b>'+y+'</b>').join('')+'<i>'+'분초'[k]+'</i></span>').join('<b class="c">:</b>');
+    document.title=fin?'수업 끝':txt+' '+c[0];
+  }
+  $('used').style.transform='scaleY('+(fin?0:Math.min(1,Math.max(0,1-t/S.dur)))+')';
+  $('go').textContent=fin?'처음부터 시작':zero?'다시 시작':S.run?'일시정지':S.left<S.dur?'계속':'시작';
+  $('prev').hidden=$('next').hidden=$('auto').hidden=one;
+  $('prev').disabled=S.i===0;$('next').disabled=$('plus').disabled=fin;$('minus').disabled=fin||t<=M;
+  $('snd').textContent='알림음 '+(A.snd?'켜짐':'꺼짐');$('auto').textContent='자동 넘김 '+(A.auto?'켜짐':'꺼짐');
+  [...$('steps').children].forEach((b,k)=>{
+    const s=P[k][2]+(!one&&k<S.i?' past':k===S.i?' now':'');
+    if(b.className!==s){b.className=s;if(k===S.i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}
+  });
+}
+const done=()=>{save();wake();draw()};
+
+function show(m){
+  A.mode=m;use(m);forget();
+  $('tcls').setAttribute('aria-pressed',m==='cls');$('tone').setAttribute('aria-pressed',m==='one');
+  $('steps').className=m;$('reset').textContent=m==='cls'?'전체 초기화':'처음으로';
+  $('steps').innerHTML=P.map((x,k)=>'<button type="button" id="step'+(k+1)+'" aria-label="'+x[0]+(m==='cls'?' '+x[1]+'분, 여기부터 시작">'+x[0]+'<span>'+x[1]+'분</span>':' 시작">'+x[1]+'분')+'</button>').join('');
+  [...$('steps').children].forEach((b,k)=>{b.onclick=()=>jump(k)});
+  done();
+}
+function go(){
+  wakeAudio();
+  if(S.i>=P.length)put(0,true);
+  else if(S.run){S.left=left();S.run=false}
+  else if(A.mode==='one'&&S.left<=0)put(S.i,true);
+  else{S.end=Date.now()+S.left;S.run=true}
+  done();
+}
+function jump(k){wakeAudio();keep(A.mode==='cls'?P[k][0]+'부터 시작했습니다.':P[k][1]+'분을 시작했습니다.');put(k,true);done()}
+function move(d){
+  const k=S.i+d;if(A.mode!=='cls'||k<0||k>P.length)return;
+  wakeAudio();keep(k<P.length?P[k][0]+' 단계로 옮겼습니다.':'수업을 마쳤습니다.');put(k,S.run);done();
+}
+function add(d){
+  if(S.i>=P.length||(d<0&&left()<=M))return;
+  if(S.run){if(d>0&&left()<0)S.end=Date.now();S.end+=d*M}else S.left=Math.max(0,S.left)+d*M;
+  S.dur=Math.max(M,S.dur+d*M,left());S.rang=false;done();
+}
+function full(){
+  const d=document,e=d.documentElement;
+  try{const r=(d.fullscreenElement||d.webkitFullscreenElement)?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.catch)r.catch(()=>{$('full').hidden=true})}catch(x){$('full').hidden=true}
+}
+
+$('tcls').onclick=()=>show('cls');$('tone').onclick=()=>show('one');
+$('go').onclick=go;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('plus').onclick=()=>add(1);$('minus').onclick=()=>add(-1);
+$('reset').onclick=()=>{keep('처음 상태로 돌렸습니다.');put(A.mode==='cls'?0:S.i,false);done()};
+$('undo').onclick=()=>{if(back){A[A.mode]=JSON.parse(back);use(A.mode)}forget();done()};
+$('snd').onclick=()=>{A.snd=!A.snd;wakeAudio();if(A.snd)chime();done()};
+$('auto').onclick=()=>{A.auto=!A.auto;if(A.auto&&S.run&&left()<0)put(S.i+1,true);done()};
+$('full').onclick=full;
+if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('full').hidden=true;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.detail>0)b.blur()});
+document.addEventListener('pointerdown',wakeAudio);
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();go()}
+  else if(e.key==='ArrowRight')move(1);
+  else if(e.key==='ArrowLeft')move(-1);
+  else if(/^[1-6]$/.test(e.key))jump(e.key-1);
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();wake()}});
+
+function start(d){
+  let o=d&&(d.cls||d.dur!==undefined)?d:null;
+  if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(o&&o.dur!==undefined)o={mode:'cls',auto:o.auto,snd:o.snd,at:o.at,cls:o}; // 분 타이머가 없던 때의 저장분
+  if(o&&o.cls){
+    A.auto=o.auto!==false;A.snd=o.snd!==false;if(SET[o.mode])A.mode=o.mode;
+    if(Date.now()-o.at<3*3600000){Object.assign(A.cls,o.cls);if(o.one)Object.assign(A.one,o.one)}
+  }
+  show(A.mode);tick();setInterval(tick,200);
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>A);
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+}
+</script>
+</body>
+</html>
